@@ -3,7 +3,7 @@ import { Sim } from './sim.js';
 import { Sound } from './sound.js';
 import { Strokes, PhoneRod, Hand, Flick, reel } from './rod.js';
 import { QR } from './qr.js';
-import { openRoom, qr } from './link.js';
+import { openRoom, qr } from './link.js?v=2';
 import { World, REACHES, LEN } from './world.js';
 import { INSECTS, FLIES } from './hatch.js';
 import { METHODS } from './methods.js';
@@ -188,7 +188,7 @@ async function rodMode() {
   const rl = reel($('bigreel'), $('bigreel').firstElementChild, m => { wound += m; tell({ w: +wound.toFixed(3) }); snd.click(m, 0); clickA += m; if (clickA > .05) { clickA = 0; navigator.vibrate?.(8); } });
   const PAT = { tick: [7], strip: [10], chase: [20, 60, 20], jump: [35, 40, 35], take: [40, 30, 90], hook: [120, 40, 60, 40, 60], run: [25, 25, 25, 25, 25, 25, 25], landed: [30, 60, 30], snap: [200], refuse: [15], miss: [60], lost: [90] };
   let runT = 0, mapUp = false; const hear = () => {
-    const w = mine('water'); if (!w) { if (live) msg('Looking for the river. Open Boreas on your big screen.'); return; } const q = w.presence;
+    const w = mine('water'); if (!w) { if (room?.direct && room.code) msg({ offline: 'This phone can’t get online. Check its signal, then reload.', connecting: 'Connecting' }[room.state] || 'Can’t see your big screen yet. Keep Boreas open there. If its code has changed, scan it again.'); else if (live) msg('Looking for the river. Open Boreas on your big screen.'); return; } const q = w.presence;
     if (typeof q.m === 'string') msg(q.s === 'play' ? q.m : 'Connected. Start fishing on the big screen.'); else msg('Connected.');
     const L = (Array.isArray(q.b) ? q.b : []); if (seen === null) seen = L.at(-1)?.[0] ?? 0; for (const [i, k] of L) if (i > seen) { seen = i; navigator.vibrate?.(PAT[k] || 20); if (k === 'take') snd.gulp(.8); if (k === 'run' || k === 'hook') { runT = 1; let c = 0; const iv = setInterval(() => { snd.click(.05, 1); rl.spin(.5); if (++c > 26) clearInterval(iv); }, 45); } if (k === 'snap') snd.snap(); }
     $('pullP').hidden = !(live && q.pl); $('bigreel').hidden = !!(live && q.pl);
@@ -200,7 +200,7 @@ async function rodMode() {
   const go = () => { live = true; $('grip').hidden = true; tell({ live: 1 }); hear(); navigator.wakeLock?.request('screen').catch(() => { }); };
   const touch = why => { const b = $('mode'), pad = $('pad'), ax = e => { const r = pad.getBoundingClientRect(); tell({ ax: +((e.clientX - r.left) / r.width).toFixed(3) }); }; let dn = 0, wt = 0; tell({ tp: 1 }); const canMend = () => mine('water')?.presence.mn, fl = new Flick((d, p) => { if (walk || !canMend()) return; clearTimeout(wt); wt = 0; dn = 0; send('m', d, p); navigator.vibrate?.(12); }), press = () => { if (fl.busy) { wt = setTimeout(press, 40); return; } wt = 0; dn = 1; send('d'); }; pad.addEventListener('pointerdown', e => { if (walk) return; ax(e); if (canMend()) { clearTimeout(wt); wt = setTimeout(press, 140); } else press(); try { pad.setPointerCapture(e.pointerId); } catch { } }); pad.addEventListener('pointermove', e => { if (walk) return; if (dn) ax(e); else if (wt) fl.span(pad.clientWidth).move(e.clientX, e.clientY, pad.clientWidth, e.timeStamp / 1000); }); for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, () => { if (wt) fl.end(1); if (wt) { clearTimeout(wt); press(); } if (dn) { dn = 0; send('u'); } }); b.hidden = false; const set = w => { walk = w; if (w) delete $('pad').dataset.off; else $('pad').dataset.off = 1; b.textContent = w ? 'Switch to casting' : 'Switch to walking'; if (!w) { tell({ mv: [0, 0] }); $('how').textContent = 'Tap here to cast, and again to set the hook. Hold to reach farther, or to wind in a fish. Swipe sideways to mend.'; } else hear(); }; b.onclick = () => set(!walk); set(false); go(); msg(why); };
   $('grip').onclick = async () => {
-    snd.start(false); $('grip').disabled = true; let ok = true;
+    $('grip').disabled = true; let ok = true; try { snd.start(false); } catch (e) { console.warn(e); }
     const D = window.DeviceMotionEvent, O = window.DeviceOrientationEvent;
     try {
       if (motionState === 'unavailable') ok = false;
@@ -225,4 +225,4 @@ $('qr').innerHTML = QR; if (!window.claude) { $('how2').textContent = 'Open it i
 if (phone) { $('goPhone').textContent = 'This phone is the rod'; $('goHere').textContent = 'Fish on this phone alone'; }
 window.boreas = { get river() { return river; }, get sim() { return sim; }, start };
 if (phone && (location.hash.startsWith('#rod') || store.get('rod', sessionStorage))) rodMode();
-else { pick(light); openRiver().then(async () => { if (!river?.cur) return; show('title'); requestAnimationFrame(() => $('title').classList.add('in')); const ok = await connect('water', () => { if (!playing) hearRod(); const p = mine('rod'); $('wait').textContent = p ? 'Phone found. Tap “Pick up the rod” on it.' : 'Waiting for your phone'; }); if (!ok) $('wait').textContent = window.claude ? 'This window can’t pair with a phone. Open the page in your browser, signed in to Claude.' : 'This browser can’t pair with a phone. The mouse works well here.'; else if (room.direct) $('qr').innerHTML = await qr(room.link); }); }
+else { pick(light); openRiver().then(async () => { if (!river?.cur) return; show('title'); requestAnimationFrame(() => $('title').classList.add('in')); const ok = await connect('water', () => { if (!playing) hearRod(); const p = mine('rod'); $('wait').textContent = p ? 'Phone found. Tap “Pick up the rod” on it.' : { offline: 'This computer can’t reach the pairing service. The mouse works meanwhile.', connecting: 'Getting the code ready' }[room?.state] || 'Waiting for your phone'; }); if (!ok) $('wait').textContent = window.claude ? 'This window can’t pair with a phone. Open the page in your browser, signed in to Claude.' : 'This browser can’t pair with a phone. The mouse works well here.'; else if (room.direct) $('qr').innerHTML = await qr(room.link); }); }

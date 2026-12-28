@@ -43,7 +43,9 @@ A phone only shares its motion with pages served over https, so to use one as th
 
 ## How the phone finds the screen
 
-The phone and the computer talk directly to each other over WebRTC. [PeerJS](https://peerjs.com)'s public server introduces them, and nothing is contacted until you choose to use a phone. If the two can't reach each other directly, PeerJS may relay the connection. To use your own server, set `globalThis.BOREAS_BROKER = { host, port, path, secure }` before `main.js` loads.
+The code on the big screen holds a random key. Once the phone has scanned it, the two pass small messages through free public [MQTT](https://mqtt.org) relays, which work on nearly any network. The messages are encrypted with that key, so the relays can't read them, and nothing is contacted until you choose to use a phone. If the two devices can also reach each other directly, they switch to that over WebRTC, because it's quicker.
+
+The relays are run by other people and come with no promises. To use your own, set `globalThis.BOREAS_RELAYS = ['wss://…']` before `main.js` loads.
 
 Catches and your place on the river are saved in the browser, on your own device.
 
@@ -75,4 +77,4 @@ Move the surface that's there rather than remeshing it, because the jaw and fins
 
 ## Credits
 
-Pairing uses [PeerJS](https://github.com/peers/peerjs) and the code on screen is drawn by [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), both MIT licensed. The typeface is Sorts Mill Goudy.
+The code on screen is drawn by [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), MIT licensed. The typeface is Sorts Mill Goudy.
